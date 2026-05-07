@@ -1,0 +1,1 @@
+mlagents-learn ML-Agents/Config/mario_config.yaml --run-id=Mario_v1 --resume

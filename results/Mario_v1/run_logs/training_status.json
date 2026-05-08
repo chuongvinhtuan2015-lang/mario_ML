@@ -2,22 +2,22 @@
     "MarioLearning": {
         "checkpoints": [
             {
-                "steps": 23168,
-                "file_path": "results\\Mario_v1\\MarioLearning\\MarioLearning-23168.onnx",
-                "reward": 64.36450046300888,
-                "creation_time": 1778143251.765763,
+                "steps": 11405,
+                "file_path": "results\\Mario_v1\\MarioLearning\\MarioLearning-11405.onnx",
+                "reward": 51.65228086709976,
+                "creation_time": 1778267446.0520732,
                 "auxillary_file_paths": [
-                    "results\\Mario_v1\\MarioLearning\\MarioLearning-23168.pt"
+                    "results\\Mario_v1\\MarioLearning\\MarioLearning-11405.pt"
                 ]
             }
         ],
         "final_checkpoint": {
-            "steps": 23168,
+            "steps": 11405,
             "file_path": "results\\Mario_v1\\MarioLearning.onnx",
-            "reward": 64.36450046300888,
-            "creation_time": 1778143251.765763,
+            "reward": 51.65228086709976,
+            "creation_time": 1778267446.0520732,
             "auxillary_file_paths": [
-                "results\\Mario_v1\\MarioLearning\\MarioLearning-23168.pt"
+                "results\\Mario_v1\\MarioLearning\\MarioLearning-11405.pt"
             ]
         }
     },

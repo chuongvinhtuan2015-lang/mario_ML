@@ -39,10 +39,17 @@ public class Player : MonoBehaviour
         starpower = false;
 
         if (capsuleCollider != null) {
+            capsuleCollider.enabled = true; // Phải bật lại vì DeathAnimation đã tắt
             capsuleCollider.size = new Vector2(1f, 1f);
             capsuleCollider.offset = new Vector2(0f, 0f);
         }
         
+        if (movement != null) movement.enabled = true; // Phải bật lại
+        
+        if (TryGetComponent(out Rigidbody2D rb)) {
+            rb.isKinematic = false; // Phải bật lại
+        }
+
         gameObject.SetActive(true);
         
         if (activeRenderer != null && activeRenderer.spriteRenderer != null) {
@@ -70,9 +77,11 @@ public class Player : MonoBehaviour
 
         if (agent != null) {
             agent.OnDie();
+            // Trong chế độ AI, agent sẽ tự lo việc reset (Light Reset).
+            // Không gọi GameManager.ResetLevel() để tránh load lại scene về điểm xuất phát.
+        } else {
+            GameManager.Instance.ResetLevel(3f);
         }
-
-        GameManager.Instance.ResetLevel(3f);
     }
 
     public void Grow()

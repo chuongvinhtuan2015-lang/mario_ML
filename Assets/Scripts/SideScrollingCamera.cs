@@ -8,6 +8,9 @@ public class SideScrollingCamera : MonoBehaviour
     public float undergroundHeight = -9.5f;
     public float undergroundThreshold = 0f;
 
+    private Vector3 initialPosition;
+
+
     private void LateUpdate()
     {
         Vector3 cameraPosition = transform.position;

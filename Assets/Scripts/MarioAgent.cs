@@ -14,6 +14,12 @@ public class MarioAgent : Agent
     private float maxDistanceTraveled = 0f;
     private float stuckTimer;
     private float killedEnemySignal = 0f; // Tín hiệu vừa giết quái
+    
+    private Goomba[] allGoombas;
+    private Koopa[] allKoopas;
+    
+    [Header("References")]
+    public SideScrollingCamera agentCamera; // Gán Camera của Agent vào đây
 
     [Header("Training Settings")]
     [Range(1f, 100f)]
@@ -44,6 +50,10 @@ public class MarioAgent : Agent
         startPosition = transform.position;
         
         movement.isAI = true;
+        
+        // Tìm tất cả quái trong scene để reset sau này
+        allGoombas = FindObjectsByType<Goomba>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        allKoopas = FindObjectsByType<Koopa>(FindObjectsInactive.Include, FindObjectsSortMode.None);
     }
 
     private void Update()
@@ -53,24 +63,46 @@ public class MarioAgent : Agent
 
     public override void OnEpisodeBegin()
     {
-        // Nếu không phải lần đầu tiên (tức là vừa kết thúc 1 Episode)
-        // thì Load lại Scene để reset toàn bộ quái, gạch, layer...
-        if (maxDistanceTraveled != 0f || stuckTimer != 0f) {
-             // SceneManager.LoadScene(SceneManager.GetActiveScene().name); 
-             // Hoặc dùng hàm có sẵn của GameManager:
-             GameManager.Instance.LoadLevel(GameManager.Instance.world, GameManager.Instance.stage);
+        // 1. Reset Camera reference
+        if (agentCamera == null) {
+            agentCamera = GetComponentInParent<SideScrollingCamera>();
+            if (agentCamera == null) agentCamera = FindFirstObjectByType<SideScrollingCamera>();
         }
 
-        transform.position = startPosition;
+        // 2. Teleport Mario về "đầu khung hình hiện tại" (mép trái camera)
+        if (agentCamera != null && agentCamera.TryGetComponent(out Camera cam)) {
+            float leftEdgeX = cam.ScreenToWorldPoint(Vector2.zero).x;
+            // Đặt Mario ở mép trái (thụt vào 1 unit để không bị kẹt)
+            // Nâng Y lên một chút so với startPosition để rơi xuống đất an toàn
+            transform.position = new Vector3(leftEdgeX + 1f, startPosition.y + 2f, transform.position.z);
+        } else {
+            transform.position = startPosition;
+        }
         
-        // Kiểm tra an toàn để tránh lỗi khi player chưa được gán
+        // 3. Reset trạng thái vật lý và Player
         if (player == null) player = GetComponent<Player>();
         if (player != null) player.ResetState(); 
         
-        rb.linearVelocity = Vector2.zero;
-        movement.velocity = Vector2.zero;
-        maxDistanceTraveled = 0f;
+        if (rb != null) {
+            rb.linearVelocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+        }
+
+        if (movement != null) {
+            movement.velocity = Vector2.zero;
+            movement.SetAIInput(0, 0); 
+        }
+
+        maxDistanceTraveled = transform.position.x - startPosition.x;
         stuckTimer = 0f;
+        
+        // 4. Reset tất cả quái về vị trí cũ (Thay thế cho LoadLevel)
+        if (allGoombas != null) {
+            foreach (var goomba in allGoombas) if (goomba != null) goomba.ResetEntity();
+        }
+        if (allKoopas != null) {
+            foreach (var koopa in allKoopas) if (koopa != null) koopa.ResetEntity();
+        }
     }
 
     public override void CollectObservations(VectorSensor sensor)
@@ -106,6 +138,10 @@ public class MarioAgent : Agent
 
         float currentDistance = transform.position.x - startPosition.x;
 
+        // === KIỂM TRA KẸT ===
+        // Theo ý bạn, chúng ta giữ nguyên stuckTimer 15s cho mọi trường hợp
+        // (Đã loại bỏ logic reset sớm ở mép màn hình)
+
         // === REWARD TIẾN VỀ PHÍA TRƯỚC ===
         if (currentDistance > maxDistanceTraveled)
         {
@@ -119,7 +155,6 @@ public class MarioAgent : Agent
         else
         {
             // Nếu không tiến thêm được kỉ lục mới (đứng im, đi lùi, hoặc nhảy tại chỗ)
-            // Tăng lên 15 giây để Mario có đủ thời gian nhảy nhót tìm đường
             stuckTimer += Time.fixedDeltaTime;
             if (stuckTimer > 15f) 
             {

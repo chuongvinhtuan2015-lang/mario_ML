@@ -7,6 +7,53 @@ public class Koopa : MonoBehaviour
 
     private bool shelled;
     private bool pushed;
+    
+    private Vector3 initialPosition;
+    private Sprite initialSprite;
+    private int initialLayer;
+    private bool hasRecorded = false;
+
+    private void Awake()
+    {
+        RecordInitialState();
+    }
+
+    private void RecordInitialState()
+    {
+        if (hasRecorded) return;
+        initialPosition = transform.position;
+        initialSprite = GetComponent<SpriteRenderer>().sprite;
+        initialLayer = gameObject.layer;
+        hasRecorded = true;
+    }
+
+    public void ResetEntity()
+    {
+        if (!hasRecorded) RecordInitialState();
+
+        StopAllCoroutines();
+        CancelInvoke();
+        
+        transform.position = initialPosition;
+        SpriteRenderer rend = GetComponent<SpriteRenderer>();
+        rend.sprite = initialSprite;
+        gameObject.layer = initialLayer;
+        
+        shelled = false;
+        pushed = false;
+        
+        GetComponent<Collider2D>().enabled = true;
+        
+        // Sửa lỗi đứng im: OnBecameVisible không kích hoạt nếu vật thể ĐÃ ở trên màn hình lúc reset
+        GetComponent<EntityMovement>().enabled = rend.isVisible;
+        
+        GetComponent<AnimatedSprite>().enabled = true;
+        GetComponent<Rigidbody2D>().isKinematic = true;
+        
+        if (TryGetComponent(out DeathAnimation death)) death.enabled = false;
+        
+        gameObject.SetActive(true);
+    }
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
@@ -73,13 +120,18 @@ public class Koopa : MonoBehaviour
     {
         GetComponent<AnimatedSprite>().enabled = false;
         GetComponent<DeathAnimation>().enabled = true;
-        Destroy(gameObject, 3f);
+        Invoke(nameof(DisableObject), 3f);
+    }
+
+    private void DisableObject()
+    {
+        gameObject.SetActive(false);
     }
 
     private void OnBecameInvisible()
     {
         if (pushed) {
-            Destroy(gameObject);
+            Invoke(nameof(DisableObject), 0.1f);
         }
     }
 
